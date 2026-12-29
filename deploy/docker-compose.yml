@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  # Spring Boot应用服务
+  app:
+    build: .
+    container_name: afd-app
+    restart: always
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./upload:/app/upload/files
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/afd?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=1234
+      # 阿里云OSS配置（如果需要）
+      - OSS_ACCESS_KEY_ID=your_access_key
+      - OSS_ACCESS_KEY_SECRET=your_access_secret
+    depends_on:
+      - mysql
+    networks:
+      - afd-network
+
+  # MySQL数据库服务
+  mysql:
+    image: mysql:8.0
+    container_name: afd-mysql
+    restart: always
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=1234
+      - MYSQL_DATABASE=afd
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=1234
+    volumes:
+      - mysql-data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    networks:
+      - afd-network
+
+  # Nginx服务，用于提供静态文件访问
+  nginx:
+    image: nginx:latest
+    container_name: afd-nginx
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./upload:/usr/share/nginx/html/files
+      - ./nginx/conf.d:/etc/nginx/conf.d
+    depends_on:
+      - app
+    networks:
+      - afd-network
+
+  # Redis服务（可选）
+  redis:
+    image: redis:alpine
+    container_name: afd-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - afd-network
+
+networks:
+  afd-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  redis-data: 
